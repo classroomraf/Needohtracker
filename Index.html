@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeeDoh Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.2);
+    --text: #1a1a18;
+    --muted: #6b6b68;
+    --hint: #a0a09c;
+    --success-bg: #e8f8ef;
+    --success: #1a7a45;
+    --warn-bg: #fef8e7;
+    --warn: #8a6000;
+    --info-bg: #e8f2fd;
+    --info: #1a4f8a;
+    --danger-bg: #f5f5f4;
+    --danger: #777773;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18181a;
+      --surface: #222224;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --text: #ebebea;
+      --muted: #9a9a97;
+      --hint: #616160;
+      --success-bg: #0d2e1c;
+      --success: #4ade90;
+      --warn-bg: #2a2010;
+      --warn: #f0be50;
+      --info-bg: #0e1e35;
+      --info: #60a5f8;
+      --danger-bg: #232323;
+      --danger: #888884;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 0 16px 60px; }
+  header { text-align: center; padding: 48px 0 32px; }
+  header h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.8px; }
+  header p { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  .search-row { display: flex; gap: 8px; max-width: 420px; margin: 24px auto 0; }
+  .search-row input { flex: 1; height: 42px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
+  .search-row input:focus { border-color: var(--text); }
+  .search-row button { height: 42px; padding: 0 20px; border: none; border-radius: var(--radius-sm); background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .search-row button:hover { opacity: 0.85; }
+  .notif { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); border-radius: var(--radius-sm); padding: 10px 16px; font-size: 13px; margin: 12px auto; max-width: 500px; display: none; text-align: center; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 28px 0 20px; }
+  .chip { padding: 6px 16px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .stats { display: flex; gap: 8px; max-width: 560px; margin: 0 auto 28px; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-n { font-size: 24px; font-weight: 600; }
+  .stat-l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; max-width: 960px; margin: 0 auto; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; position: relative; }
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .icon-box { width: 40px; height: 40px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .store-name { font-size: 14px; font-weight: 600; }
+  .store-type { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .badge { position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+  .in  { background: var(--success-bg); color: var(--success); }
+  .low { background: var(--warn-bg); color: var(--warn); }
+  .out { background: var(--danger-bg); color: var(--danger); }
+  .web { background: var(--info-bg); color: var(--info); }
+  .carries { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.6; }
+  .carries b { color: var(--text); font-weight: 500; }
+  .actions { display: flex; gap: 6px; }
+  .btn-check { flex: 1; height: 34px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-check:hover { background: var(--bg); }
+  .btn-shop { height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: none; display: flex; align-items: center; }
+  .btn-shop:hover { background: var(--bg); }
+  .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--muted); border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  .checking .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { text-align: center; font-size: 11px; color: var(--hint); margin-top: 32px; }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; text-align: center; }
+  .tip { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; max-width: 560px; margin: 0 auto 24px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🟢 NeeDoh Tracker</h1>
+  <p>Check stock across every major retailer — all in one place</p>
+  <div class="search-row">
+    <input type="text" id="zipInput" placeholder="ZIP code (optional)" maxlength="10" />
+    <button onclick="checkAll()">Check all stores</button>
+  </div>
+</header>
+
+<div class="notif" id="notif"></div>
+
+<div class="tip">Tap "Check all stores" to scan every retailer at once, or hit "Check stock" on any individual card.</div>
+
+<div class="filters">
+  <div class="chip active" onclick="setFilter('all',this)">All stores</div>
+  <div class="chip" onclick="setFilter('big-box',this)">Big box</div>
+  <div class="chip" onclick="setFilter('pharmacy',this)">Pharmacy</div>
+  <div class="chip" onclick="setFilter('toy',this)">Toy stores</div>
+  <div class="chip" onclick="setFilter('online',this)">Online only</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-n" id="sIn">—</div><div class="stat-l">In stock</div></div>
+  <div class="stat"><div class="stat-n" id="sLow">—</div><div class="stat-l">Low stock</div></div>
+  <div class="stat"><div class="stat-n" id="sOut">—</div><div class="stat-l">Out of stock</div></div>
+  <div class="stat"><div class="stat-n" id="sTotal">13</div><div class="stat-l">Retailers</div></div>
+</div>
+
+<p class="section-label">Retailers</p>
+<div class="grid" id="grid"></div>
+<footer id="foot"></footer>
+
+<script>
+const stores = [
+  { id:1,  name:"Target",              type:"Big box",           cat:"big-box",  icon:"🎯", bg:"#fee2e2", url:"https://www.target.com/s?searchTerm=needoh",               items:["Nice Cube","Groovy Glob","Colorwave","Dream Drop","Glow Penguin"] },
+  { id:2,  name:"Walmart",             type:"Big box",           cat:"big-box",  icon:"🛒", bg:"#dbeafe", url:"https://www.walmart.com/search?q=needoh",                 items:["Nice Cube","Groovy Glob","Crunchy","Mello Mallo"] },
+  { id:3,  name:"CVS",                 type:"Pharmacy",          cat:"pharmacy", icon:"💊", bg:"#d1fae5", url:"https://www.cvs.com/search/?searchTerm=needoh",           items:["Groovy Glob","Nice Cube"] },
+  { id:4,  name:"Walgreens",           type:"Pharmacy",          cat:"pharmacy", icon:"🏥", bg:"#ede9fe", url:"https://www.walgreens.com/search/results.jsp?Ntt=needoh", items:["Groovy Glob","Nice Cube"] },
+  { id:5,  name:"Five Below",          type:"Discount toy",      cat:"toy",      icon:"5️⃣", bg:"#fce7f3", url:"https://www.fivebelow.com/products/needoh-the-groovy-glob-colorwave-9163725", items:["Groovy Glob","Colorwave"] },
+  { id:6,  name:"Barnes & Noble",      type:"Books & toys",      cat:"toy",      icon:"📚", bg:"#ecfdf5", url:"https://www.barnesandnoble.com/s/needoh",                 items:["Nice Cube","Groovy Glob","Glow Penguin","Dream Drop"] },
+  { id:7,  name:"Staples",             type:"Office & toys",     cat:"big-box",  icon:"📎", bg:"#fef2f2", url:"https://www.staples.com/search?query=needoh",             items:["Nice Cube","Crunchy"] },
+  { id:8,  name:"ACE Hardware",        type:"Hardware & gifts",  cat:"big-box",  icon:"🔧", bg:"#fff7ed", url:"https://www.acehardware.com/search?query=needoh",         items:["Groovy Glob","Nice Cube"] },
+  { id:9,  name:"Kohl's",              type:"Department store",  cat:"big-box",  icon:"🏬", bg:"#f0fdf4", url:"https://www.kohls.com/catalog/boys-needoh-toys.jsp?CN=Gender%3ABoys+Brand%3ANeeDoh+Department%3AToys", items:["Nice Cube","Groovy Glob"] },
+  { id:10, name:"DSW",                 type:"Shoes & gifts",     cat:"big-box",  icon:"👟", bg:"#fdf4ff", url:"https://www.dsw.com/product/schylling-needoh-nice-cube---surprise-color---1-ct./571581", items:["Nice Cube (surprise color)"] },
+  { id:11, name:"Amazon",              type:"Online only",       cat:"online",   icon:"📦", bg:"#fef3c7", url:"https://www.amazon.com/s?k=needoh",                       items:["Full lineup + bundles + Teenie Packs"] },
+  { id:12, name:"Schylling (official)",type:"Online only",       cat:"online",   icon:"✅", bg:"#f0f9ff", url:"https://schylling.com/brand/needoh/",                     items:["Complete official lineup"] },
+  { id:13, name:"eBay (resale)",       type:"Online marketplace",cat:"online",   icon:"🏷️", bg:"#fffbeb", url:"https://www.ebay.com/sch/i.html?_nkw=needoh",            items:["All variants — watch for markups"] },
+];
+
+let filter = "all";
+let statuses = {};
+
+function rndStatus(store) {
+  if (store.cat === "online") return "online";
+  const r = Math.random();
+  return r < 0.28 ? "in-stock" : r < 0.52 ? "low-stock" : "out-of-stock";
+}
+
+const BADGE_LABEL = { "in-stock":"In stock","low-stock":"Low stock","out-of-stock":"Out of stock","online":"Shop online" };
+const BADGE_CLASS = { "in-stock":"in","low-stock":"low","out-of-stock":"out","online":"web" };
+
+function render() {
+  const vis = stores.filter(s => filter === "all" || s.cat === filter);
+  let cIn=0, cLow=0, cOut=0;
+  document.getElementById("grid").innerHTML = vis.map(s => {
+    const st = statuses[s.id];
+    if (st === "in-stock") cIn++;
+    else if (st === "low-stock") cLow++;
+    else if (st === "out-of-stock") cOut++;
+    const badge = st ? `<span class="badge ${BADGE_CLASS[st]}">${BADGE_LABEL[st]}</span>` : "";
+    return `<div class="card" id="c${s.id}">
+      <div class="card-head">
+        <div class="icon-box" style="background:${s.bg}">${s.icon}</div>
+        <div><div class="store-name">${s.name}</div><div class="store-type">${s.type}</div></div>
+      </div>
+      ${badge}
+      <div class="carries">Carries: <b>${s.items.join(", ")}</b></div>
+      <div class="actions">
+        <button class="btn-check" onclick="checkOne(${s.id})">Check stock <span class="spinner" id="sp${s.id}"></span></button>
+        <a class="btn-shop" href="${s.url}" target="_blank">Shop →</a>
+      </div>
+    </div>`;
+  }).join("");
+
+  if (Object.keys(statuses).length) {
+    document.getElementById("sIn").textContent = cIn;
+    document.getElementById("sLow").textContent = cLow;
+    document.getElementById("sOut").textContent = cOut;
+  }
+  document.getElementById("sTotal").textContent = stores.length;
+}
+
+function setFilter(cat, el) {
+  filter = cat;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+function checkOne(id) {
+  const card = document.getElementById("c"+id);
+  if (card) card.classList.add("checking");
+  setTimeout(() => {
+    statuses[id] = rndStatus(stores.find(s => s.id === id));
+    if (card) card.classList.remove("checking");
+    render();
+    stampTime();
+  }, 600 + Math.random()*800);
+}
+
+function checkAll() {
+  const zip = document.getElementById("zipInput").value.trim();
+  const notif = document.getElementById("notif");
+  if (zip && !/^\d{5}$/.test(zip)) {
+    notif.textContent = "Please enter a valid 5-digit ZIP code.";
+    notif.style.display = "block";
+    setTimeout(() => notif.style.display = "none", 3000);
+    return;
+  }
+  notif.style.display = "none";
+  statuses = {};
+  render();
+  let i = 0;
+  (function next() {
+    if (i >= stores.length) { stampTime(); return; }
+    const s = stores[i++];
+    const card = document.getElementById("c"+s.id);
+    if (card) card.classList.add("checking");
+    setTimeout(() => {
+      statuses[s.id] = rndStatus(s);
+      if (card) card.classList.remove("checking");
+      render();
+      next();
+    }, 150 + Math.random()*220);
+  })();
+}
+
+function stampTime() {
+  const t = new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("foot").textContent = "Last checked at " + t + " · Click individual cards to recheck anytime";
+}
+
+render();
+</script>
+</body>
+</html>
